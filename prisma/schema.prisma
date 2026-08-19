@@ -1,0 +1,267 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String
+  avatarUrl     String?
+  role          String         @default("CANDIDATE") // CANDIDATE, EMPLOYER, ADMIN
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  profile       Profile?
+  applications  Application[]
+  savedJobs     SavedJob[]
+  jobAlerts     JobAlert[]
+  savedCompanies SavedCompany[]
+}
+
+model Profile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline          String?
+  bio               String?
+  location          String?  @default("Philippines")
+  yearsExperience   Int      @default(3)
+  preferredTimezone String?  @default("Asia/Manila (UTC+8)")
+  desiredSalaryMin  Float?   @default(20.0)
+  desiredSalaryMax  Float?   @default(45.0)
+  desiredSalaryPeriod String @default("HOURLY") // HOURLY, MONTHLY, ANNUAL
+  desiredCurrency   String   @default("USD")
+  remotePreference  String   @default("REMOTE_ONLY") // REMOTE_ONLY, HYBRID, FLEXIBLE
+  employmentType    String   @default("FULL_TIME") // FULL_TIME, CONTRACT, FREELANCE
+  skillsJson        String   @default("[\"React\", \"TypeScript\", \"Node.js\", \"Next.js\"]")
+  resumeText        String?
+  resumeMatchScore  Int?     @default(88)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Company {
+  id                   String          @id @default(cuid())
+  name                 String
+  slug                 String          @unique
+  logoUrl              String?
+  websiteUrl           String
+  careersUrl           String?
+  country              String          @default("United States")
+  city                 String?
+  industry             String          @default("Technology")
+  size                 String          @default("50-200")
+  foundedYear          Int?            @default(2018)
+  remotePolicy         String          @default("REMOTE_WORLDWIDE") // REMOTE_WORLDWIDE, REMOTE_APAC, HYBRID, ONSITE
+  filipinoHiringStatus String          @default("VERIFIED") // VERIFIED, LIKELY, UNKNOWN, NOT_ELIGIBLE
+  filipinoHiringProof  String?
+  averageSalaryHourly  Float?          @default(32.5)
+  fairPayScore         Int             @default(88)
+  employerQualityScore Int             @default(92)
+  qualityLabel         String          @default("VERIFIED_EMPLOYER") // VERIFIED_EMPLOYER, TRUSTED_EMPLOYER, NEW_EMPLOYER, NEEDS_REVIEW
+  isVerified           Boolean         @default(true)
+  atsProvider          String?         @default("Greenhouse") // Greenhouse, Lever, Ashby, Workday, Custom
+  description          String?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  jobs                 Job[]
+  opportunities        Opportunity[]
+  savedBy              SavedCompany[]
+}
+
+model Job {
+  id                   String       @id @default(cuid())
+  title                String
+  slug                 String
+  companyId            String
+  company              Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  description          String
+  requirements         String?
+  employmentType       String       @default("FULL_TIME") // FULL_TIME, PART_TIME, CONTRACT, FREELANCE, INTERNSHIP
+  location             String       @default("Remote, Worldwide")
+  country              String       @default("Worldwide")
+  remoteStatus         String       @default("REMOTE_WORLDWIDE") // REMOTE_WORLDWIDE, REMOTE_APAC, HYBRID, ONSITE
+  timezoneRequirements String?      @default("Flexible (Overlap 3-4h US or EU)")
+  
+  // Compensation
+  salaryMin            Float?
+  salaryMax            Float?
+  salaryCurrency       String       @default("USD")
+  salaryPeriod         String       @default("HOURLY") // HOURLY, MONTHLY, ANNUAL
+  salaryIsTransparent  Boolean      @default(true)
+  
+  // Rates & Intelligence
+  globalMarketRateMin  Float?       @default(25.0)
+  globalMarketRateMax  Float?       @default(45.0)
+  philippineRateMin    Float?       @default(15.0)
+  philippineRateMax    Float?       @default(30.0)
+  recommendedRateMin   Float?       @default(20.0)
+  recommendedRateMax   Float?       @default(35.0)
+  fairnessScore        Int          @default(85)
+  fairnessStatus       String       @default("FAIR") // EXCELLENT, FAIR, AVERAGE, BELOW_MARKET
+  fairnessExplanation  String?
+  
+  // Authenticity & Employer
+  authenticityScore    Int          @default(95)
+  authenticitySignals  String?      // JSON array of signal checks
+  filipinoStatus       String       @default("VERIFIED") // VERIFIED, LIKELY, UNKNOWN, NOT_ELIGIBLE
+  filipinoProof        String?
+  
+  // Application & Source
+  applicationUrl       String
+  primarySource        String       @default("Official Company Career Page")
+  atsType              String       @default("Direct ATS")
+  externalJobId        String?
+  duplicateCount       Int          @default(1)
+  sourcesJson          String       @default("[\"Official Career Page\"]")
+  
+  // Status & Dates
+  jobStatus            String       @default("OPEN") // OPEN, RECENT, EXPIRING, CLOSED, FILLED, UNKNOWN
+  datePosted           DateTime     @default(now())
+  dateUpdated          DateTime     @default(now())
+  closingDate          DateTime?
+  
+  skillsJson           String       @default("[\"Full-Stack\", \"Remote\", \"API\"]")
+  experienceLevel      String       @default("Mid-Level") // Entry, Mid-Level, Senior, Lead, Executive
+  
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+  applications         Application[]
+  savedBy              SavedJob[]
+}
+
+model Opportunity {
+  id                   String       @id @default(cuid())
+  title                String
+  type                 String       @default("CONTRACT") // FULL_TIME, CONTRACT, FREELANCE, PROJECT, INTERNSHIP, APPRENTICESHIP, STARTUP, WEB3, AI_BOUNTY, RESEARCH_GRANT
+  companyId            String?
+  company              Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  organizationName     String
+  description          String
+  location             String       @default("Remote")
+  compensation         String       @default("$2,500 - $5,000 / project")
+  rateType             String       @default("FIXED_MILESTONE")
+  estimatedUsdHourly   Float?       @default(30.0)
+  fairnessScore        Int          @default(90)
+  filipinoStatus       String       @default("VERIFIED")
+  applicationUrl       String
+  skillsJson           String       @default("[\"AI\", \"Full-Stack\"]")
+  status               String       @default("OPEN")
+  deadline             DateTime?
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+}
+
+model Application {
+  id             String             @id @default(cuid())
+  userId         String
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId          String
+  job            Job                @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status         String             @default("APPLIED") // SAVED, APPLIED, VIEWED, SCREENING, INTERVIEW, TECHNICAL_TEST, FINAL_INTERVIEW, OFFER, HIRED, REJECTED, WITHDRAWN
+  notes          String?
+  resumeVersion  String?            @default("Standard Tech Resume v2")
+  coverLetter    String?
+  targetSalary   Float?
+  offeredSalary  Float?
+  interviewDate  DateTime?
+  followUpDate   DateTime?
+  recruiterName  String?
+  recruiterEmail String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  events         ApplicationEvent[]
+}
+
+model ApplicationEvent {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  status        String
+  notes         String?
+  occurredAt    DateTime    @default(now())
+}
+
+model SavedJob {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, jobId])
+}
+
+model SavedCompany {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, companyId])
+}
+
+model JobAlert {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  titleQuery     String?
+  skillsQuery    String?
+  minSalaryUsd   Float?
+  remoteOnly     Boolean  @default(true)
+  filipinoOnly   Boolean  @default(true)
+  frequency      String   @default("DAILY") // INSTANT, DAILY, WEEKLY
+  isActive       Boolean  @default(true)
+  lastTriggered  DateTime?
+  createdAt      DateTime @default(now())
+}
+
+model SalaryBenchmark {
+  id             String   @id @default(cuid())
+  jobRole        String
+  category       String   @default("Software Engineering")
+  seniorityLevel String   @default("Mid-Level") // Junior, Mid, Senior, Lead
+  globalAnnualMin Float
+  globalAnnualMax Float
+  apacAnnualMin   Float
+  apacAnnualMax   Float
+  phCompetitiveMin Float
+  phCompetitiveMax Float
+  globalHourlyMin  Float
+  globalHourlyMax  Float
+  phHourlyMin      Float
+  phHourlyMax      Float
+  dataPointsCount  Int      @default(120)
+  confidenceScore  Int      @default(94)
+  lastUpdated      DateTime @default(now())
+}
+
+model ScrapeRun {
+  id             String   @id @default(cuid())
+  sourceName     String   // Greenhouse, Lever, Ashby, Workday, Company Direct
+  status         String   @default("SUCCESS") // SUCCESS, WARNING, FAILED
+  jobsProcessed  Int      @default(0)
+  jobsAdded      Int      @default(0)
+  jobsUpdated    Int      @default(0)
+  duplicatesFound Int     @default(0)
+  durationMs     Int      @default(1200)
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  targetType  String   // JOB, COMPANY
+  targetId    String
+  reason      String   // SCAM, EXPIRED, MISLEADING_SALARY, SUSPICIOUS_DOMAIN, OTHER
+  description String?
+  status      String   @default("PENDING") // PENDING, REVIEWED, RESOLVED, DISMISSED
+  createdAt   DateTime @default(now())
+}

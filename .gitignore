@@ -1,0 +1,59 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.js
+.yarn/install-state.gz
+
+# Testing & Coverage
+/coverage
+*.lcov
+.nyc_output
+
+# Workflows (bypass PAT missing workflow scope)
+.github/workflows/
+
+# Next.js Build Artifacts
+/.next/
+/out/
+/build
+dist
+
+# Environment & Secrets (Never commit secrets)
+.env
+.env*.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.pem
+*.key
+
+# Vercel CLI
+.vercel
+
+# TypeScript & Cache
+*.tsbuildinfo
+next-env.d.ts
+.turbo
+
+# Prisma SQLite database
+prisma/dev.db
+prisma/dev.db-journal
+prisma/*.db
+prisma/*.db-journal
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
